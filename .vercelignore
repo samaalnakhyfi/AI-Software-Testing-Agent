@@ -13,3 +13,5 @@ tests
 Dockerfile
 pyproject.toml
 requirements.txt
+reports
+README.md

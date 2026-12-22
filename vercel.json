@@ -1,10 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "builds": [
-    { "src": "reports/dashboard.html", "use": "@vercel/static" }
-  ],
-  "routes": [
-    { "src": "/", "dest": "/reports/dashboard.html" },
-    { "src": "/(.*)", "dest": "/$1" }
-  ]
+  "cleanUrls": true,
+  "trailingSlash": false
 }
