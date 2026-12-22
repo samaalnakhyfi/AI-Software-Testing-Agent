@@ -74,17 +74,31 @@ def landing():
     html = index.read_text(encoding="utf-8")
     demo = """
 <style>
-.demo{margin:28px auto 0;max-width:900px;padding:18px;border:1px solid #263043;border-radius:14px;background:#111827cc}
-.demo form{display:flex;gap:10px}.demo input{flex:1;min-width:0;padding:13px;border:1px solid #263043;border-radius:9px;background:#0b1020;color:#fff}.demo button{padding:13px 18px;border:0;border-radius:9px;background:#6366f1;color:#fff;font-weight:700;cursor:pointer}.demo button:disabled{opacity:.6}.demo pre{max-height:260px;overflow:auto;text-align:left;color:#cbd5e1;white-space:pre-wrap}
-@media(max-width:700px){.demo form{flex-direction:column}}
+.demo{margin:28px auto 0;max-width:900px;padding:18px;border:1px solid #263043;border-radius:14px;background:#111827cc}.demo form{display:flex;gap:10px}.demo input{flex:1;min-width:0;padding:13px;border:1px solid #263043;border-radius:9px;background:#0b1020;color:#fff}.demo button{padding:13px 18px;border:0;border-radius:9px;background:#6366f1;color:#fff;font-weight:700;cursor:pointer}.demo button:disabled{opacity:.6}.result{display:none;margin-top:18px;text-align:left}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric-card{padding:14px;border:1px solid #263043;border-radius:10px;background:#0b1020}.metric-card span{display:block;color:#94a3b8;font-size:12px}.metric-card strong{display:block;margin-top:4px;font-size:24px}.table-wrap{overflow-x:auto;margin-top:12px}.dashboard-table{width:100%;border-collapse:collapse}.dashboard-table th,.dashboard-table td{padding:11px;border-bottom:1px solid #263043;text-align:left}.status-passed{color:#4ade80;font-weight:700}.status-failed{color:#fb7185;font-weight:700}.running{text-align:center;color:#cbd5e1}.error-box{margin-top:14px;padding:12px;border-radius:8px;background:#7f1d1d;color:#fecaca}
+@media(max-width:700px){.demo form{flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}}
 </style>
 <section class="demo">
 <h2>Try a public website</h2>
 <form id="test-form"><input id="test-url" type="url" value="https://example.com" required><button id="test-button" type="submit">Run demo tests</button></form>
-<pre id="test-output">Only public websites are supported. Results use built-in tests; no local AI is required.</pre>
+<div id="running" class="running" style="display:none;margin-top:14px">Running Playwright checks...</div>
+<div id="error-box" class="error-box" style="display:none"></div>
+<div id="test-dashboard" class="result">
+<div class="metrics">
+<div class="metric-card"><span>Total</span><strong id="metric-total">0</strong></div>
+<div class="metric-card"><span>Passed</span><strong id="metric-passed">0</strong></div>
+<div class="metric-card"><span>Failed</span><strong id="metric-failed">0</strong></div>
+<div class="metric-card"><span>Success rate</span><strong id="metric-rate">0%</strong></div>
+</div>
+<div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Test</th><th>Type</th><th>Status</th><th>Expected result</th><th>Time</th></tr></thead><tbody id="dashboard-rows"></tbody></table></div>
+</div>
 </section>
 <script>
-document.getElementById('test-form').addEventListener('submit', async (event)=>{event.preventDefault();const button=document.getElementById('test-button');const output=document.getElementById('test-output');button.disabled=true;output.textContent='Running Playwright checks...';try{const response=await fetch('/api/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:document.getElementById('test-url').value})});const data=await response.json();if(!response.ok)throw new Error(data.detail||'Test run failed');output.textContent=JSON.stringify(data,null,2);}catch(error){output.textContent='Error: '+error.message;}finally{button.disabled=false;}});
+document.getElementById('test-form').addEventListener('submit', async (event)=>{
+event.preventDefault();const button=document.getElementById('test-button');const dashboard=document.getElementById('test-dashboard');const running=document.getElementById('running');const errorBox=document.getElementById('error-box');button.disabled=true;dashboard.style.display='none';errorBox.style.display='none';running.style.display='block';
+try{const response=await fetch('/api/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:document.getElementById('test-url').value})});const data=await response.json();if(!response.ok)throw new Error(data.detail||'Test run failed');document.getElementById('metric-total').textContent=data.total_tests;document.getElementById('metric-passed').textContent=data.passed;document.getElementById('metric-failed').textContent=data.failed;document.getElementById('metric-rate').textContent=data.success_rate+'%';const rows=document.getElementById('dashboard-rows');rows.replaceChildren();for(const test of data.test_details){const row=document.createElement('tr');for(const value of [test.name,test.test_type,test.status,test.expected_result,(test.duration_ms||0)+' ms']){const cell=document.createElement('td');cell.textContent=value;if(value===test.status)cell.className='status-'+test.status;row.appendChild(cell);}if(test.error){const errorRow=document.createElement('tr');const errorCell=document.createElement('td');errorCell.colSpan=5;errorCell.className='status-failed';errorCell.textContent=test.error;errorRow.appendChild(errorCell);rows.appendChild(errorRow);}rows.appendChild(row);}dashboard.style.display='block';}
+catch(error){errorBox.textContent='Error: '+error.message;errorBox.style.display='block';}
+finally{running.style.display='none';button.disabled=false;}
+});
 </script>
 """
     return html.replace("  </main>", demo + "\n  </main>")
