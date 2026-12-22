@@ -305,6 +305,18 @@ def _render_rows(test_details):
         details = html.escape(test.get("expected_result") or "—")
         if test.get("error"):
             details += f'<div class="error">{html.escape(test["error"])}</div>'
+        if test.get("console_errors"):
+            console = "\n".join(test["console_errors"])
+            details += f'<div class="error">Console: {html.escape(console)}</div>'
+        screenshot = test.get("screenshot")
+        if screenshot:
+            screenshot_path = Path(screenshot)
+            relative = screenshot_path.name
+            for parent in screenshot_path.parents:
+                if parent.name == "screenshots":
+                    relative = f"screenshots/{screenshot_path.name}"
+                    break
+            details += f'<div><a href="{html.escape(relative, quote=True)}">View screenshot</a></div>'
 
         rows.append(
             "<tr>"

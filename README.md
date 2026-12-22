@@ -6,108 +6,85 @@ The agent inspects a website, asks the model to write test cases based on what a
 
 ## Features
 
-- Website inspection with Playwright (title, headings, links, buttons)
-- AI-generated test cases grounded in the real page content
-- Automatic fallback to built-in test cases when the AI is unavailable
-- Test execution with clear failure messages and per-test timing
+- Website inspection with Playwright
+- Grounded AI-generated test cases with built-in fallback
+- Page, element, text, link, click, and form-input checks
+- Browser screenshots and console errors for failed tests
 - AI analysis of the results with recommendations
-- HTML dashboard with success rate, per-test results, and light/dark mode
-- JSON output for use in other tools, and a non-zero exit code when tests fail (CI friendly)
+- HTML dashboard with success rate and per-test results
+- JSON output and a non-zero exit code for CI
+- Configurable timeout and report directory
 
 ## Supported test types
 
-| Test type        | What it checks                                                  |
-|------------------|-----------------------------------------------------------------|
-| `page_title`     | The page has a title (and contains `expected_title` if given)    |
-| `page_load`      | The page responds with a successful HTTP status                  |
-| `https_security` | The page is served over HTTPS                                    |
-| `link_presence`  | A link named `link_text` exists (or any link, if not given)      |
+| Test type | What it checks |
+|---|---|
+| `page_title` | A non-empty title and optional title text |
+| `page_load` | A successful HTTP navigation response |
+| `https_security` | The page is served over HTTPS |
+| `link_presence` | A named link or any link exists |
+| `element_presence` | An element matching a CSS selector exists |
+| `text_presence` | Visible text exists on the page |
+| `click` | A matching element can be clicked |
+| `fill_input` | A matching input or textarea can be filled |
 
-## Technologies
+## Installation
 
-- Python 3.10+
-- Playwright
-- Ollama with Qwen2.5-Coder 7B
-- Markdown, HTML and CSS
-- pytest
-
-## Project Structure
-
-```text
-AI-Software-testing-Agent/
-├── agent/
-│   ├── config.py            # settings (URL, model, reports folder)
-│   ├── ai_client.py         # talks to the local Ollama model
-│   ├── test_generator.py    # inspects the site and generates test cases
-│   ├── test_executor.py     # runs each test case on the page
-│   ├── result_analyzer.py   # summary numbers and AI analysis
-│   └── report_generator.py  # HTML dashboard
-├── tests/                   # pytest tests for the agent itself
-├── reports/                 # generated output (not committed)
-├── main.py
-├── pytest.ini
-├── requirements.txt
-└── README.md
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium
 ```
 
-## How to Run
+Install Ollama, then download the model:
 
-1. Install the dependencies:
+```bash
+ollama pull qwen2.5-coder:7b
+ollama serve
+```
 
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   playwright install chromium
-   ```
+## Usage
 
-2. Install [Ollama](https://ollama.com), then download the model and start the server:
+```bash
+python main.py
+python main.py --url https://your-site.com
+python main.py --headed --pause
+python main.py --url https://your-site.com --timeout 30000 --output reports
+```
 
-   ```bash
-   ollama pull qwen2.5-coder:7b
-   ollama serve
-   ```
-
-3. Run the agent:
-
-   ```bash
-   python main.py                              # tests https://example.com
-   python main.py --url https://your-site.com  # test another website
-   python main.py --headed --pause             # watch the browser
-   ```
-
-4. Open `reports/dashboard.html` in your browser.
-
-If Ollama is not running, the agent still runs the built-in test cases and notes in the report that the AI analysis is unavailable.
+When navigation or Ollama fails, the agent continues with safe fallback behavior and records the reason.
 
 ## Configuration
 
-These environment variables override the defaults in `agent/config.py`:
+| Variable | Default | Description |
+|---|---|---|
+| `TEST_WEBSITE` | `https://example.com` | Default website |
+| `OLLAMA_MODEL` | `qwen2.5-coder:7b` | Ollama model |
+| `REPORTS_DIR` | `reports` | Default report directory |
+| `PAGE_TIMEOUT_MS` | `60000` | Browser page timeout |
 
-| Variable       | Default               |
-|----------------|-----------------------|
-| `TEST_WEBSITE` | `https://example.com` |
-| `OLLAMA_MODEL` | `qwen2.5-coder:7b`    |
-| `REPORTS_DIR`  | `reports`             |
+An example configuration is available in `.env.example`.
 
 ## Output
 
-| File                         | Content                          |
-|------------------------------|----------------------------------|
-| `reports/test_cases.json`    | The test cases that were run     |
-| `reports/test_results.json`  | Summary and per-test results     |
-| `reports/ai_analysis.md`     | The AI analysis                  |
-| `reports/dashboard.html`     | The HTML dashboard               |
+- `test_cases.json`: test cases that were run
+- `test_results.json`: summary and per-test results
+- `ai_analysis.md`: AI analysis
+- `dashboard.html`: standalone HTML dashboard
+- `screenshots/`: screenshots captured for failed tests
 
-To rebuild the dashboard from the last run without testing again:
+To rebuild the dashboard:
 
 ```bash
 python -m agent.report_generator
 ```
 
-## Running the Tests
+## Testing
 
 ```bash
-pytest                   # all tests
-pytest -m "not network"  # skip tests that need internet access
+pytest -m "not network"
+pytest
 ```
+
+The test suite includes unit tests and an optional external-network test marked `network`.
