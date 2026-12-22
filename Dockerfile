@@ -1,11 +1,14 @@
 FROM python:3.11-slim
 
 WORKDIR /app
+ENV PORT=7860
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir fastapi uvicorn[standard] \
     && playwright install --with-deps chromium
 
 COPY . .
 
-ENTRYPOINT ["python", "main.py"]
+EXPOSE 7860
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-7860}"]
