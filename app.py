@@ -43,9 +43,25 @@ def validate_public_url(raw_url: str) -> str:
     except socket.gaierror:
         raise HTTPException(status_code=400, detail="Could not resolve the website hostname")
 
+    blocked_networks = (
+        ipaddress.ip_network("0.0.0.0/8"),
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("100.64.0.0/10"),
+        ipaddress.ip_network("127.0.0.0/8"),
+        ipaddress.ip_network("169.254.0.0/16"),
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("192.168.0.0/16"),
+        ipaddress.ip_network("224.0.0.0/4"),
+        ipaddress.ip_network("240.0.0.0/4"),
+        ipaddress.ip_network("::1/128"),
+        ipaddress.ip_network("fc00::/7"),
+        ipaddress.ip_network("fe80::/10"),
+        ipaddress.ip_network("ff00::/8"),
+    )
+
     for address in addresses:
         ip = ipaddress.ip_address(address)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+        if any(ip.version == network.version and ip in network for network in blocked_networks):
             raise HTTPException(status_code=400, detail="Private, local, and reserved addresses are not allowed")
     return url
 
