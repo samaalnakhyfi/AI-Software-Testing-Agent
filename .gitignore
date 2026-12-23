@@ -14,3 +14,5 @@ reports/
 report.html
 .vercel
 .env*
+
+data/
